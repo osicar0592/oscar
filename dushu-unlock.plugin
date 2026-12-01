@@ -1,0 +1,14 @@
+#!name= 读书·付费内容解锁
+#!desc= 改写 content/part 接口解锁字段，将试听/付费内容标记为已解锁（完整版）。
+#!author= osicar0592
+
+[General]
+bypass-tun = 192.168.0.0/16,10.0.0.0/8,172.16.0.0/12,localhost,*.local
+skip-proxy = 127.0.0.1,192.168.0.0/16,10.0.0.0/8,172.16.0.0/12,localhost,*.local
+dns-server = system,223.5.5.5,119.29.29.29
+
+[mitm]
+hostname = gw1.dushu365.com, gw2.dushu365.com, api.dushu365.com, gateway-api.dushu365.com
+
+[script]
+http-response ^https?:\/\/(gw1|gw2|api|gateway-api)\.dushu365\.com\/resource-orchestration-system\/book\/v101\/content\/part script-path = https://raw.githubusercontent.com/osicar0592/oscar/main/unlock.js, tag = 读书解锁, requires-body = true, timeout = 10, enable = true
