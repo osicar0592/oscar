@@ -1,9 +1,24 @@
-// 读书 App —— 付费内容解锁脚本（仅 content/part 接口）
-// 触发接口: POST /resource-orchestration-system/book/v101/content/part
-// 作用: 将响应中的「试听/付费未解锁」字段改写为「已解锁」，使客户端播放完整版音频/视频。
+// 读书 App —— 付费内容解锁 + 会员伪装脚本
+// 覆盖两个接口：
+//   1. /resource-orchestration-system/book/v101/content/part  -> 解锁付费内容
+//   2. /fs-member/user/profile/v100/detail                    -> 伪装已登录会员(oscar, 会员到2099年)
+// 响应体均为 Base64（响应头 reqentryption: BASE64）
 
 const url = $request.url;
-console.log(`[dushu-unlock] 命中接口: ${url}`);
+const FAR_FUTURE = 4102415999000; // 2099-12-31 23:59:59 毫秒时间戳
+
+function decodeBody(body) {
+  // 该接口响应体是 Base64；先标准解码，失败则按 UTF-8 转义后再解码（兼容中文）
+  try {
+    return atob(body.trim());
+  } catch (_) {
+    return atob(unescape(encodeURIComponent(body.trim())));
+  }
+}
+
+function encodeBody(jsonStr) {
+  return btoa(unescape(encodeURIComponent(jsonStr)));
+}
 
 let body = $response.body;
 if (!body) {
@@ -12,68 +27,86 @@ if (!body) {
 }
 
 try {
-  // 1. 该接口响应体是 Base64（响应头 reqentryption: BASE64）
-  //    先按标准 Base64 解码；若失败则按 UTF-8 转义后再解码（兼容含中文的 Base64）
-  let jsonStr;
-  try {
-    jsonStr = atob(body.trim());
-  } catch (_) {
-    // 含非 ASCII 的场景：先把 body 当 UTF-8 字符串转义
-    const utf8Bytes = unescape(encodeURIComponent(body.trim()));
-    jsonStr = atob(utf8Bytes);
-  }
-
+  let jsonStr = decodeBody(body);
   let obj = JSON.parse(jsonStr);
 
-  if (obj && obj.data) {
-    const data = obj.data;
-
-    // 音频解锁字段
-    if (data.audioInfo) {
-      const a = data.audioInfo;
-      if (a.bookUnlocked === false) {
-        console.log('[dushu-unlock] audioInfo.bookUnlocked: false -> true');
+  // ============ 接口 1：content/part 解锁付费内容 ============
+  if (url.indexOf('/book/v101/content/part') !== -1) {
+    console.log('[dushu-unlock] 命中 content/part，改写解锁字段');
+    if (obj && obj.data) {
+      const data = obj.data;
+      if (data.audioInfo) {
+        const a = data.audioInfo;
+        a.bookUnlocked = true;       // 关键：标记已解锁
+        a.unlockChanceCount = 999;
+        a.trialDuration = a.duration || a.trialDuration;
+        a.trialHeadTime = 0;
+        a.trialTailTime = 0;
+        a.trialCompletedText = '';
+        a.trialCompletedButtonText = '';
       }
-      a.bookUnlocked = true;        // 关键：标记已解锁
-      a.unlockChanceCount = 999;    // 剩余解锁次数
-      a.trialDuration = a.duration || a.trialDuration;  // 试听时长拉满到完整时长
-      a.trialHeadTime = 0;
-      a.trialTailTime = 0;
-      a.trialCompletedText = '';
-      a.trialCompletedButtonText = '';
+      if (data.videoInfo) {
+        const v = data.videoInfo;
+        v.trialDuration = v.duration || v.trialDuration;
+        v.trialHeadTime = 0;
+        v.trialTailTime = 0;
+        v.trialCompletedText = '';
+        v.trialCompletedButtonText = '';
+      }
+      data.free = true;
+      data.trial = false;
+      data.label = 0;
+      data.disabled = false;
+      data.hasBought = true;
+      data.unlockedText = '已解锁完整版';
+      if (data.rightEndTime !== undefined) {
+        data.rightEndTime = FAR_FUTURE;
+      }
     }
+  }
+  // ============ 接口 2：profile/detail 伪装已登录会员 ============
+  else if (url.indexOf('/fs-member/user/profile/v100/detail') !== -1) {
+    console.log('[dushu-unlock] 命中 profile/detail，伪装会员');
+    if (obj && obj.data) {
+      const data = obj.data;
+      // 已登录身份
+      data.username = 'oscar';
+      data.mobile = '18888888888';
+      data.encryptedMobile = '188****8888';
+      data.areaCode = '+86';
+      data.bindWeChat = true;
+      data.statusInVipCode = 11;   // 会员代码 11 = 正式会员
+      data.statusInVipSwitch = 1;
+      data.temp = false;
 
-    // 视频解锁字段
-    if (data.videoInfo) {
-      const v = data.videoInfo;
-      v.trialDuration = v.duration || v.trialDuration;
-      v.trialHeadTime = 0;
-      v.trialTailTime = 0;
-      v.trialCompletedText = '';
-      v.trialCompletedButtonText = '';
-    }
+      // 会员权益：所有 vipInfos 项都改为正式会员(11)，到期时间到 2099 年
+      if (Array.isArray(data.vipInfos)) {
+        data.vipInfos.forEach((item) => {
+          if (item && typeof item === 'object') {
+            item.memberVipRoleCode = 11;
+            item.rightsEndTime = FAR_FUTURE;
+            item.rightsStartTime = 1577203200000; // 一个较早的起始时间
+          }
+        });
+      }
+      // 若无 vipInfos 则补一个
+      if (!data.vipInfos || data.vipInfos.length === 0) {
+        data.vipInfos = [
+          {
+            businessType: 1,
+            memberVipRoleCode: 11,
+            rightsEndTime: FAR_FUTURE,
+            rightsStartTime: 1577203200000
+          }
+        ];
+      }
 
-    // 顶层解锁状态字段
-    if (data.free === false) {
-      console.log('[dushu-unlock] data.free: false -> true');
-    }
-    data.free = true;              // 标记免费
-    data.trial = false;            // 非试听
-    data.label = 0;                // 去掉付费角标
-    data.disabled = false;         // 确保可播放
-    data.hasBought = true;         // 已购买
-    data.unlockedText = '已解锁完整版';
-
-    // 延长权益截止时间（毫秒时间戳，设为 10 年后）
-    if (data.rightEndTime !== undefined) {
-      data.rightEndTime = Date.now() + 10 * 365 * 24 * 3600 * 1000;
+      // 余额/积分归零为正常，不改动以免引起校验异常；如需要可设为较大值
+      // data.iosBalance / data.androidBalance 保持原值
     }
   }
 
-  // 2. 重新编码为 Base64 返回
-  const newJsonStr = JSON.stringify(obj);
-  const newBody = btoa(unescape(encodeURIComponent(newJsonStr)));
-
+  const newBody = encodeBody(JSON.stringify(obj));
   console.log('[dushu-unlock] 改写完成');
   $done({ body: newBody });
 } catch (e) {
