@@ -1,0 +1,14 @@
+#!name= 读书·内容解锁诊断
+#!desc= 专门诊断 content/part 接口，触发即弹通知
+#!author= osicar0592
+
+[General]
+bypass-tun = 192.168.0.0/16,10.0.0.0/8,172.16.0.0/12,localhost,*.local
+skip-proxy = 127.0.0.1,192.168.0.0/16,10.0.0.0/8,172.16.0.0/12,localhost,*.local
+dns-server = system,223.5.5.5,119.29.29.29
+
+[MITM]
+hostname = gw1.dushu365.com, gw2.dushu365.com, api.dushu365.com, gateway-api.dushu365.com
+
+[Script]
+http-response ^https?:\/\/(gw1|gw2|api|gateway-api)\.dushu365\.com\/resource-orchestration-system\/book\/v101\/content\/part script-path = https://raw.githubusercontent.com/osicar0592/oscar/main/content_diag.js, requires-body = true, tag = 内容诊断
