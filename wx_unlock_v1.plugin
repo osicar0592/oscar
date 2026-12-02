@@ -1,0 +1,15 @@
+#!name= 读书小程序·付费内容解锁
+#!desc= 会员过期后仍听完整版（小程序版 v1）
+#!author= osicar0592
+
+[General]
+bypass-tun = 192.168.0.0/16,10.0.0.0/8,172.16.0.0/12,localhost,*.local
+skip-proxy = 127.0.0.1,192.168.0.0/16,10.0.0.0/8,172.16.0.0/12,localhost,*.local
+dns-server = system,223.5.5.5,119.29.29.29
+
+[MITM]
+hostname = gateway-api.dushu365.com
+
+[Script]
+http-response ^https?:\/\/gateway-api\.dushu365\.com\/resource-orchestration-system\/miniapp\/book\/v101\/content script-path = https://raw.githubusercontent.com/osicar0592/oscar/main/wx_unlock_v1.js, requires-body = true, tag = 小程序解锁content
+http-response ^https?:\/\/gateway-api\.dushu365\.com\/user-orchestration\/miniapp\/user\/v100\/userInfo script-path = https://raw.githubusercontent.com/osicar0592/oscar/main/wx_unlock_v1.js, requires-body = true, tag = 小程序伪装会员
