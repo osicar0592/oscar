@@ -1,7 +1,18 @@
-# NAME: Muse 代理规则 (Loon)
-# 适用: Muse App / muse.ai 网页与接口
-# 用法: 在 Loon 配置 [Remote Rule] 段里加一行(不要放进 [Rule] 段,
-#   Surge 风格的 RULE-SET 写进 [Rule] 会报语法错误):
-#   https://raw.githubusercontent.com/osicar0592/oscar/main/muse-proxy.list, policy=🇺🇸 美国-南卡罗来纳-AT&T-Hy2, tag=muse-proxy.list, enabled=true
-#   policy 可换成任意节点名或策略组名
+# NAME: Muse / Meta 系代理规则 (Loon)
+# 适用: Muse App / muse.ai,以及 Facebook、Instagram、Threads 等 Meta 系 App 与网页
+# 用法: 在 Loon 里用「添加订阅」粘贴规则文件地址,策略在界面里选:
+#   https://lucky365vip.top/muse-proxy.list
+#   备用: https://raw.githubusercontent.com/osicar0592/oscar/main/muse-proxy.list
 DOMAIN-SUFFIX,muse.ai
+DOMAIN-SUFFIX,facebook.com
+DOMAIN-SUFFIX,facebook.net
+DOMAIN-SUFFIX,fbcdn.net
+DOMAIN-SUFFIX,fbsbx.com
+DOMAIN-SUFFIX,fb.com
+DOMAIN-SUFFIX,meta.com
+DOMAIN-SUFFIX,meta.ai
+DOMAIN-SUFFIX,instagram.com
+DOMAIN-SUFFIX,cdninstagram.com
+DOMAIN-SUFFIX,threads.net
+DOMAIN-SUFFIX,threads.com
+DOMAIN-SUFFIX,messenger.com
