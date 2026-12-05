@@ -1,0 +1,7 @@
+# NAME: Muse 代理规则 (Loon)
+# 适用: Muse App / muse.ai 网页与接口
+# 用法: 在 Loon 配置 [Remote Rule] 段里加一行(不要放进 [Rule] 段,
+#   Surge 风格的 RULE-SET 写进 [Rule] 会报语法错误):
+#   https://raw.githubusercontent.com/osicar0592/oscar/main/muse-proxy.list, policy=🇺🇸 美国-南卡罗来纳-AT&T-Hy2, tag=muse-proxy.list, enabled=true
+#   policy 可换成任意节点名或策略组名
+DOMAIN-SUFFIX,muse.ai
